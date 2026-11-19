@@ -993,6 +993,8 @@ def inspect_and_enrich_repository(
         "fecha_creacion": created_at,
         "demo_url": demo_url,
         "nombre_app_detectado": detected_app_name,
+        "palabras_atencion": final_pred.palabras_atencion,
+        "metricas_xai": final_pred.metricas_xai,
     }
 
     return final_pred, clean_langs, detalle_tecnico

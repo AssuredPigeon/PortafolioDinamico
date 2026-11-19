@@ -85,6 +85,13 @@ const TEXTOS_UI = {
     starsBadge: n => `★ ${n} ${n === 1 ? 'estrella' : 'estrellas'}`,
     entityModelPrefix: 'Modelo',
     entityRoutePrefix: 'Ruta',
+    xaiBtnShow: '✨ Interpretabilidad: Atención (α_t)',
+    xaiBtnHide: 'Ocultar Atención Neuronal',
+    xaiPanelTitle: 'Interpretabilidad: Pesos de Atención Léxica (α_t) y Telemetría',
+    xaiTelemetryFmt: (salPct, sents, mmrPct) =>
+      `Confianza: ${salPct}% · Oraciones eval.: ${sents} · Diversidad MMR: ${mmrPct}%`,
+    xaiFallbackTelemetry: salPct =>
+      `Confianza saliencia: ${salPct}% · Análisis léxico-estructural local`,
     cfgEyebrow: 'Preferencias de sincronización y vista',
     cfgTitle: 'Configuración del portafolio',
     cfgAccountLegend: 'Cuenta de GitHub activa',
@@ -180,6 +187,13 @@ const TEXTOS_UI = {
     starsBadge: n => `★ ${n} ${n === 1 ? 'star' : 'stars'}`,
     entityModelPrefix: 'Model',
     entityRoutePrefix: 'Route',
+    xaiBtnShow: '✨ Interpretability: Attention (α_t)',
+    xaiBtnHide: 'Hide Neural Attention',
+    xaiPanelTitle: 'Interpretability: Lexical Attention Weights (α_t) & Telemetry',
+    xaiTelemetryFmt: (salPct, sents, mmrPct) =>
+      `Confidence: ${salPct}% · Evaluated sent.: ${sents} · MMR Diversity: ${mmrPct}%`,
+    xaiFallbackTelemetry: salPct =>
+      `Salience confidence: ${salPct}% · Local lexical-structural analysis`,
     cfgEyebrow: 'Sync & display preferences',
     cfgTitle: 'Portfolio settings',
     cfgAccountLegend: 'Active GitHub account',
@@ -245,6 +259,7 @@ let estadoGlobal = {
   filtroFramework: '',
   modoVistaPrevia: false,
   repoDetalleAbierto: null,
+  xaiActivo: false,
   chartInstance: null
 };
 
@@ -312,6 +327,11 @@ function aplicarTextosInterfaz() {
 
   document.getElementById('modal-close-btn').setAttribute('aria-label', txt.modalCloseAria);
   document.getElementById('modal-label-desc').textContent = txt.modalDescHeading;
+  document.getElementById('modal-xai-title').textContent = txt.xaiPanelTitle;
+  const xaiBtn = document.getElementById('modal-xai-toggle-btn');
+  if (xaiBtn) {
+    xaiBtn.textContent = estadoGlobal.xaiActivo ? txt.xaiBtnHide : txt.xaiBtnShow;
+  }
   document.getElementById('modal-label-highlights').textContent = txt.modalHighlightsHeading;
   document.getElementById('modal-label-languages').textContent = txt.modalLanguagesHeading;
   document.getElementById('modal-label-frameworks').textContent = txt.modalFrameworksHeading;
@@ -597,6 +617,191 @@ function renderizarTarjetas() {
   }
 }
 
+const XAI_STOPWORDS = new Set([
+  'para', 'con', 'del', 'los', 'las', 'una', 'uno', 'por', 'que', 'como',
+  'desde', 'hacia', 'sobre', 'entre', 'esta', 'este', 'the', 'and', 'for',
+  'with', 'from', 'that', 'this', 'into', 'using', 'your', 'are', 'was'
+]);
+const XAI_SHORT_TECH = new Set(['ia', 'ai', 'c#', 'ar', 'vr', 'db', 'ui', 'ux', 'js', 'ts', 'ml', 'go', '3d', '2d']);
+const XAI_TECH_TERMS = new Set([
+  'sistema', 'plataforma', 'aplicacion', 'api', 'rest', 'backend', 'frontend',
+  'pipeline', 'modelo', 'neuronal', 'tiempo', 'real', 'realtime', 'automatiza',
+  'detecta', 'clasifica', 'gestiona', 'monitoreo', 'datos', 'database', 'sincroniza',
+  'visualiza', 'dashboard', 'bot', 'voz', 'audio', 'algoritmo', 'arquitectura',
+  'autenticacion', 'seguridad', 'pytorch', 'fastapi', 'mediapipe', 'unity', 'whisper',
+  'docker', 'postgis', 'sqlite', 'postgresql', 'react', 'nextjs', 'nestjs', 'laravel',
+  'system', 'platform', 'application', 'service', 'engine', 'detection', 'classification',
+  'management', 'interactive', 'automated', 'analytics', 'semantic', 'machine', 'learning'
+]);
+
+function normalizarTokenXai(tok) {
+  return String(tok || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function obtenerTokensXaiRepositorio(repo, textoMostrado) {
+  const det = repo?.detalle_tecnico || {};
+  if (Array.isArray(det.palabras_atencion) && det.palabras_atencion.length > 0) {
+    return { tokens: det.palabras_atencion, esFallback: false };
+  }
+  if (repo?.origen_descripcion !== 'pytorch-bilstm' || !textoMostrado) {
+    return { tokens: [], esFallback: false };
+  }
+
+  // Respaldo determinista local cuando el snapshot JSON proviene de v0.2.0 sin resincronizar
+  const stackHints = new Set([
+    ...(Array.isArray(repo.lenguajes) ? repo.lenguajes : []),
+    ...(Array.isArray(det.frameworks) ? det.frameworks : []),
+    repo.nombre || ''
+  ].map(normalizarTokenXai).filter(Boolean));
+
+  const palabras = String(textoMostrado).match(/[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ0-9+#-]+/g) || [];
+  const scores = new Map();
+  for (const raw of palabras) {
+    const low = raw.toLowerCase();
+    const norm = normalizarTokenXai(raw);
+    if (XAI_STOPWORDS.has(norm) || (norm.length < 4 && !XAI_SHORT_TECH.has(norm))) continue;
+    let peso = 0.06;
+    if (stackHints.has(norm)) peso += 0.14;
+    if (XAI_TECH_TERMS.has(norm)) peso += 0.09;
+    if (raw.length >= 6) peso += 0.03;
+    scores.set(low, Math.max(scores.get(low) || 0, peso));
+  }
+
+  const ordered = [...scores.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8);
+  if (ordered.length === 0) return { tokens: [], esFallback: true };
+
+  const sumW = ordered.reduce((acc, [, w]) => acc + w, 0) || 1;
+  const maxNorm = ordered[0][1] / sumW || 1;
+  return {
+    esFallback: true,
+    tokens: ordered.map(([tok, w]) => {
+      const rel = w / sumW;
+      return {
+        token: tok,
+        peso: Number(rel.toFixed(4)),
+        importancia: Number((rel / maxNorm).toFixed(4))
+      };
+    })
+  };
+}
+
+function renderizarTextoConResaltadoXai(descEl, textoMostrado, tokensXai) {
+  descEl.innerHTML = '';
+  const weightByNorm = new Map();
+  for (const item of tokensXai) {
+    const norm = normalizarTokenXai(item.token);
+    if (norm) {
+      weightByNorm.set(norm, item);
+    }
+  }
+
+  const regexTokens = /([a-zA-ZáéíóúüñÁÉÍÓÚÜÑ0-9+#-]+)/g;
+  const partes = String(textoMostrado || '').split(regexTokens);
+  for (const part of partes) {
+    if (!part) continue;
+    const norm = normalizarTokenXai(part);
+    const matchInfo = weightByNorm.get(norm);
+    if (matchInfo) {
+      const mark = document.createElement('mark');
+      mark.className = 'xai-highlight';
+      const pct = Math.round((Number(matchInfo.peso) || 0) * 1000) / 10;
+      const alpha = Math.min(0.42, 0.14 + (Number(matchInfo.importancia) || 0.5) * 0.26);
+      mark.style.setProperty('--xai-bg-alpha', alpha.toFixed(2));
+      mark.title = `α_t = ${pct}%`;
+      mark.textContent = part;
+      descEl.appendChild(mark);
+    } else {
+      descEl.appendChild(document.createTextNode(part));
+    }
+  }
+}
+
+function renderizarEstadoXaiModal(repo, textoMostrado, usarIA) {
+  const txt = t();
+  const det = repo?.detalle_tecnico || {};
+  const descEl = document.getElementById('modal-description');
+  const toggleBtn = document.getElementById('modal-xai-toggle-btn');
+  const panelEl = document.getElementById('modal-xai-panel');
+  const telemetryEl = document.getElementById('modal-xai-telemetry');
+  const tokensBarEl = document.getElementById('modal-xai-tokens');
+  const titleEl = document.getElementById('modal-xai-title');
+
+  const { tokens: tokensXai, esFallback } = usarIA
+    ? obtenerTokensXaiRepositorio(repo, textoMostrado)
+    : { tokens: [], esFallback: false };
+
+  if (!usarIA || tokensXai.length === 0) {
+    toggleBtn.hidden = true;
+    toggleBtn.setAttribute('aria-pressed', 'false');
+    panelEl.hidden = true;
+    descEl.textContent = textoMostrado;
+    return;
+  }
+
+  toggleBtn.hidden = false;
+  toggleBtn.textContent = estadoGlobal.xaiActivo ? txt.xaiBtnHide : txt.xaiBtnShow;
+  toggleBtn.setAttribute('aria-pressed', String(Boolean(estadoGlobal.xaiActivo)));
+  titleEl.textContent = txt.xaiPanelTitle;
+
+  if (!estadoGlobal.xaiActivo) {
+    panelEl.hidden = true;
+    descEl.textContent = textoMostrado;
+    return;
+  }
+
+  panelEl.hidden = false;
+  renderizarTextoConResaltadoXai(descEl, textoMostrado, tokensXai);
+
+  const metrics = det.metricas_xai || {};
+  if (!esFallback && metrics.oraciones_evaluadas !== undefined) {
+    const salPct = Math.round(((Number(metrics.puntaje_saliencia_max) || Number(repo.puntaje_ia) || 0) * 1000)) / 10;
+    const mmrPct = Math.round(((Number(metrics.diversidad_mmr) || 1) * 1000)) / 10;
+    telemetryEl.textContent = txt.xaiTelemetryFmt(salPct, metrics.oraciones_evaluadas, mmrPct);
+  } else {
+    const salPct = Math.round(((Number(repo.puntaje_ia) || 0.75) * 1000)) / 10;
+    telemetryEl.textContent = txt.xaiFallbackTelemetry(salPct);
+  }
+
+  tokensBarEl.innerHTML = '';
+  for (const item of tokensXai) {
+    const chip = document.createElement('div');
+    chip.className = 'xai-token-chip';
+
+    const head = document.createElement('div');
+    head.className = 'xai-token-head';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'xai-token-name';
+    nameSpan.textContent = item.token;
+
+    const valSpan = document.createElement('span');
+    valSpan.className = 'xai-token-weight';
+    valSpan.textContent = `${(Number(item.peso) * 100).toFixed(1)}%`;
+
+    head.appendChild(nameSpan);
+    head.appendChild(valSpan);
+
+    const bar = document.createElement('div');
+    bar.className = 'xai-token-bar';
+
+    const fill = document.createElement('div');
+    fill.className = 'xai-token-bar-fill';
+    const impPct = Math.max(8, Math.min(100, Math.round((Number(item.importancia) || 0) * 100)));
+    fill.style.width = `${impPct}%`;
+
+    bar.appendChild(fill);
+    chip.appendChild(head);
+    chip.appendChild(bar);
+    tokensBarEl.appendChild(chip);
+  }
+}
+
 function poblarContenidoModalDetalle(repo) {
   const usarIA = Boolean(estadoGlobal.config?.opciones?.generar_descripciones_ia);
   const idioma = estadoGlobal.idiomaUI;
@@ -656,10 +861,10 @@ function poblarContenidoModalDetalle(repo) {
     starsEl.hidden = true;
   }
 
-  // Descripción enriquecida y puntos clave bilingües
+  // Descripción enriquecida, puntos clave bilingües y explicabilidad XAI
   const { texto, puntosClave, etiquetaOrigen } = obtenerDescripcionRepositorio(repo, usarIA, idioma);
-  document.getElementById('modal-description').textContent = texto;
   document.getElementById('modal-desc-origin').textContent = etiquetaOrigen;
+  renderizarEstadoXaiModal(repo, texto, usarIA);
 
   const highlightsBlock = document.getElementById('modal-highlights-block');
   const highlightsList = document.getElementById('modal-highlights-list');
@@ -777,6 +982,7 @@ function poblarContenidoModalDetalle(repo) {
 
 function abrirDetalleProyecto(repo) {
   estadoGlobal.repoDetalleAbierto = repo;
+  estadoGlobal.xaiActivo = false;
   poblarContenidoModalDetalle(repo);
 
   const modal = document.getElementById('project-modal');
@@ -1341,14 +1547,21 @@ function configurarEventosUI() {
   const modal = document.getElementById('project-modal');
   const cerrarDetalle = () => {
     estadoGlobal.repoDetalleAbierto = null;
+    estadoGlobal.xaiActivo = false;
     if (typeof modal.close === 'function') modal.close();
     else modal.removeAttribute('open');
   };
 
+  document.getElementById('modal-xai-toggle-btn').addEventListener('click', () => {
+    if (!estadoGlobal.repoDetalleAbierto) return;
+    estadoGlobal.xaiActivo = !estadoGlobal.xaiActivo;
+    poblarContenidoModalDetalle(estadoGlobal.repoDetalleAbierto);
+  });
   document.getElementById('modal-close-btn').addEventListener('click', cerrarDetalle);
   document.getElementById('modal-secondary-close').addEventListener('click', cerrarDetalle);
   modal.addEventListener('close', () => {
     estadoGlobal.repoDetalleAbierto = null;
+    estadoGlobal.xaiActivo = false;
   });
   modal.addEventListener('click', e => {
     if (e.target === modal) cerrarDetalle();

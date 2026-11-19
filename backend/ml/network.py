@@ -82,11 +82,12 @@ class PortfolioReadmeNet(nn.Module):
         self.salience_head = nn.Linear(32, 1)
         self.project_head = nn.Linear(32, 1)
 
-    def forward(
+    def forward_with_context(
         self,
         token_ids: torch.Tensor,
         structural_features: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Ejecuta el pase hacia adelante exponiendo el vector semántico contextual (64-d) para MMR y XAI."""
         mask = token_ids != 0
         # Evitar filas completamente vacías en la máscara de atención
         empty_rows = ~mask.any(dim=1)
@@ -102,5 +103,15 @@ class PortfolioReadmeNet(nn.Module):
         fused = self.shared_fusion(torch.cat([text_vec, feat_vec], dim=-1))
         salience_logits = self.salience_head(fused).squeeze(-1)
         project_logits = self.project_head(fused).squeeze(-1)
+        return salience_logits, project_logits, attn_weights, text_vec
+
+    def forward(
+        self,
+        token_ids: torch.Tensor,
+        structural_features: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        salience_logits, project_logits, attn_weights, _ = self.forward_with_context(
+            token_ids, structural_features
+        )
         return salience_logits, project_logits, attn_weights
 

@@ -66,20 +66,11 @@ def set_reproducible_seed(seed: int = 42) -> None:
     torch.manual_seed(seed)
 
 
-def train_and_save_model(
-    epochs: int = 35,
-    batch_size: int = 8,
-    learning_rate: float = 2e-3,
+def _prepare_stratified_split(
+    records: list[dict[str, Any]],
     seed: int = 42,
-    verbose: bool = True,
-) -> dict[str, Any]:
-    """
-    Entrena desde cero la red neuronal PortfolioReadmeNet en PyTorch (CPU/GPU),
-    evalúa la precisión en validación con partición estratificada y guarda el mejor modelo (.pt).
-    """
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     set_reproducible_seed(seed)
-    records: list[dict[str, Any]] = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
-
     positives = [r for r in records if int(r["salient"]) == 1]
     negatives = [r for r in records if int(r["salient"]) == 0]
     random.shuffle(positives)
@@ -90,17 +81,66 @@ def train_and_save_model(
     train_records = positives[:p_split] + negatives[:n_split]
     val_records = positives[p_split:] + negatives[n_split:]
     random.shuffle(train_records)
+    return train_records, val_records
 
-    vocab = ReadmeVocabulary.build_from_texts([r["sentence"] for r in records])
-    train_ds = ReadmeSentenceDataset(train_records, vocab)
-    val_ds = ReadmeSentenceDataset(val_records, vocab)
 
+def _run_epoch_pass(
+    model: PortfolioReadmeNet,
+    loader: DataLoader,
+    criterion: nn.Module,
+    optimizer: torch.optim.Optimizer,
+    device: torch.device,
+) -> tuple[float, float]:
+    model.train()
+    running_loss = 0.0
+    total_train = 0
+    correct_train = 0
+    for tok_ids, feats, y_sal, y_proj in loader:
+        tok_ids = tok_ids.to(device)
+        feats = feats.to(device)
+        y_sal = y_sal.to(device)
+        y_proj = y_proj.to(device)
+
+        optimizer.zero_grad()
+        sal_logits, proj_logits, _ = model(tok_ids, feats)
+        loss = criterion(sal_logits, y_sal) + 0.5 * criterion(proj_logits, y_proj)
+        loss.backward()
+        nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+        optimizer.step()
+
+        running_loss += float(loss.item()) * tok_ids.size(0)
+        preds = (torch.sigmoid(sal_logits) >= 0.5).float()
+        correct_train += int((preds == y_sal).sum().item())
+        total_train += tok_ids.size(0)
+    return running_loss / max(total_train, 1), correct_train / max(total_train, 1)
+
+
+def train_validation_reference_model(
+    records: list[dict[str, Any]] | None = None,
+    *,
+    epochs: int = 35,
+    batch_size: int = 8,
+    learning_rate: float = 2e-3,
+    seed: int = 42,
+    verbose: bool = False,
+) -> tuple[PortfolioReadmeNet, ReadmeVocabulary, dict[str, Any], dict[str, Any]]:
+    """
+    Fase 1 (Validación sin fuga): construye el vocabulario exclusivamente con train_records (112)
+    y selecciona la época óptima evaluando sobre val_records (28).
+    """
+    if records is None:
+        records = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+
+    train_records, val_records = _prepare_stratified_split(records, seed=seed)
+    val_vocab = ReadmeVocabulary.build_from_texts([r["sentence"] for r in train_records])
+
+    train_ds = ReadmeSentenceDataset(train_records, val_vocab)
+    val_ds = ReadmeSentenceDataset(val_records, val_vocab)
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
 
     device = torch.device("cpu")
-    model = PortfolioReadmeNet(vocab_size=vocab.size).to(device)
-
+    model = PortfolioReadmeNet(vocab_size=val_vocab.size).to(device)
     criterion = nn.BCEWithLogitsLoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=1e-2)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
@@ -111,31 +151,7 @@ def train_and_save_model(
     best_state = None
 
     for epoch in range(1, epochs + 1):
-        model.train()
-        running_loss = 0.0
-        total_train = 0
-        correct_train = 0
-
-        for tok_ids, feats, y_sal, y_proj in train_loader:
-            tok_ids = tok_ids.to(device)
-            feats = feats.to(device)
-            y_sal = y_sal.to(device)
-            y_proj = y_proj.to(device)
-
-            optimizer.zero_grad()
-            sal_logits, proj_logits, _ = model(tok_ids, feats)
-            loss_sal = criterion(sal_logits, y_sal)
-            loss_proj = criterion(proj_logits, y_proj)
-            loss = loss_sal + 0.5 * loss_proj
-            loss.backward()
-            nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-            optimizer.step()
-
-            running_loss += float(loss.item()) * tok_ids.size(0)
-            preds = (torch.sigmoid(sal_logits) >= 0.5).float()
-            correct_train += int((preds == y_sal).sum().item())
-            total_train += tok_ids.size(0)
-
+        avg_train_loss, train_acc = _run_epoch_pass(model, train_loader, criterion, optimizer, device)
         scheduler.step()
 
         model.eval()
@@ -143,9 +159,7 @@ def train_and_save_model(
         val_correct_sal = 0
         val_correct_proj = 0
         val_total = 0
-        tp = 0
-        fp = 0
-        fn = 0
+        tp = fp = fn = 0
 
         with torch.no_grad():
             for tok_ids, feats, y_sal, y_proj in val_loader:
@@ -162,7 +176,6 @@ def train_and_save_model(
                 fn += int(((pred_sal == 0) & (y_sal == 1)).sum().item())
                 val_total += tok_ids.size(0)
 
-        train_acc = correct_train / max(total_train, 1)
         avg_val_loss = val_loss / max(val_total, 1)
         val_acc_sal = val_correct_sal / max(val_total, 1)
         val_acc_proj = val_correct_proj / max(val_total, 1)
@@ -172,7 +185,7 @@ def train_and_save_model(
 
         epoch_stats = {
             "epoch": epoch,
-            "train_loss": round(running_loss / max(total_train, 1), 4),
+            "train_loss": round(avg_train_loss, 4),
             "val_loss": round(avg_val_loss, 4),
             "train_acc": round(train_acc, 4),
             "val_salience_acc": round(val_acc_sal, 4),
@@ -198,28 +211,91 @@ def train_and_save_model(
                 f"val_project_acc={val_acc_proj * 100:.1f}%"
             )
 
-    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     if best_state is not None:
         model.load_state_dict(best_state)
+    model.eval()
+    return model, val_vocab, best_metrics, history[-1]
 
-    vocab.save(VOCAB_PATH)
+
+def train_and_save_model(
+    epochs: int = 35,
+    batch_size: int = 8,
+    learning_rate: float = 2e-3,
+    seed: int = 42,
+    verbose: bool = True,
+) -> dict[str, Any]:
+    """
+    Entrena PortfolioReadmeNet en dos fases metodológicamente separadas:
+    Fase 1 (Validación sin fuga): split 80/20 (112 train / 28 val) con vocabulario train-only para elegir best_epoch.
+    Fase 2 (Refit final de producción): reentrena desde cero con los 140 registros y su vocabulario completo
+    durante exactamente best_epoch épocas congeladas y guarda el checkpoint final (.pt).
+    """
+    records: list[dict[str, Any]] = json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+    _val_model, val_vocab, best_metrics, final_val_metrics = train_validation_reference_model(
+        records,
+        epochs=epochs,
+        batch_size=batch_size,
+        learning_rate=learning_rate,
+        seed=seed,
+        verbose=verbose,
+    )
+
+    frozen_epochs = int(best_metrics["epoch"])
+    set_reproducible_seed(seed)
+    prod_vocab = ReadmeVocabulary.build_from_texts([r["sentence"] for r in records])
+    prod_records = list(records)
+    random.shuffle(prod_records)
+
+    prod_ds = ReadmeSentenceDataset(prod_records, prod_vocab)
+    prod_loader = DataLoader(prod_ds, batch_size=batch_size, shuffle=True)
+
+    device = torch.device("cpu")
+    prod_model = PortfolioReadmeNet(vocab_size=prod_vocab.size).to(device)
+    criterion = nn.BCEWithLogitsLoss()
+    optimizer = torch.optim.AdamW(prod_model.parameters(), lr=learning_rate, weight_decay=1e-2)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+
+    refit_loss = 0.0
+    refit_acc = 0.0
+    for epoch in range(1, frozen_epochs + 1):
+        refit_loss, refit_acc = _run_epoch_pass(prod_model, prod_loader, criterion, optimizer, device)
+        scheduler.step()
+
+    prod_model.eval()
+    ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+    prod_vocab.save(VOCAB_PATH)
     torch.save(
         {
-            "vocab_size": vocab.size,
-            "state_dict": model.state_dict(),
+            "vocab_size": prod_vocab.size,
+            "state_dict": prod_model.state_dict(),
             "architecture": "PortfolioReadmeNet(Embedding+BiLSTM+SelfAttention+MetadataFusion)",
         },
         MODEL_PATH,
     )
 
+    if verbose:
+        print(
+            f"[PyTorch Refit Producción 140/140 | {frozen_epochs} épocas congeladas] "
+            f"vocab={prod_vocab.size} | train_loss={refit_loss:.4f} | train_acc={refit_acc * 100:.1f}%"
+        )
+
     summary = {
         "architecture": "PortfolioReadmeNet (PyTorch BiLSTM + Self-Attention)",
         "pytorch_version": torch.__version__,
-        "vocab_size": vocab.size,
+        "validation_vocab_size": val_vocab.size,
+        "vocab_size": prod_vocab.size,
         "dataset_size": len(records),
         "epochs": epochs,
+        "production_refit_epochs": frozen_epochs,
+        "production_refit_metrics": {
+            "trained_on_records": len(records),
+            "vocab_size": prod_vocab.size,
+            "frozen_epochs": frozen_epochs,
+            "train_loss": round(refit_loss, 4),
+            "train_acc": round(refit_acc, 4),
+        },
         "best_checkpoint_metrics": best_metrics,
-        "final_metrics": history[-1],
+        "final_metrics": final_val_metrics,
     }
     METRICS_PATH.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     return summary

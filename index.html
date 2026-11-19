@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Portafolio Dinámico Auto-actualizable sincronizado automáticamente con GitHub." />
   <title>Portafolio Dinámico · Daniel Tornero Solano</title>
-  <link rel="stylesheet" href="./src/css/styles.css?v=7" />
+  <link rel="stylesheet" href="./src/css/styles.css?v=8" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js" defer></script>
-  <script type="module" src="./src/js/app.js?v=7"></script>
+  <script type="module" src="./src/js/app.js?v=8"></script>
 </head>
 <body>
   <header class="site-header">
@@ -155,9 +155,21 @@
         <div class="modal-block description-box">
           <div class="description-box-header">
             <h3 class="block-label" id="modal-label-desc">Descripción del proyecto</h3>
-            <span id="modal-desc-origin" class="origin-tag"></span>
+            <div class="desc-header-badges">
+              <button type="button" id="modal-xai-toggle-btn" class="xai-toggle-btn" aria-pressed="false" hidden>
+                ✨ Interpretabilidad: Atención (α_t)
+              </button>
+              <span id="modal-desc-origin" class="origin-tag"></span>
+            </div>
           </div>
           <p id="modal-description" class="modal-description-text"></p>
+          <div id="modal-xai-panel" class="xai-panel" hidden>
+            <div class="xai-panel-header">
+              <span class="xai-panel-title" id="modal-xai-title">Interpretabilidad: Pesos de Atención Léxica (α_t) y Telemetría</span>
+              <span class="xai-panel-sub" id="modal-xai-telemetry"></span>
+            </div>
+            <div id="modal-xai-tokens" class="xai-tokens-bar"></div>
+          </div>
         </div>
 
         <div id="modal-highlights-block" class="modal-block" hidden>

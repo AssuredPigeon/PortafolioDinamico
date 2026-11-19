@@ -11,7 +11,36 @@ import torch
 PAD_TOKEN = "<PAD>"
 UNK_TOKEN = "<UNK>"
 
-TECH_PURPOSE_TERMS = {
+PROTECTED_TECH_TOKENS = {
+    "fastapi", "pytorch", "mediapipe", "postgis", "postgres", "postgresql",
+    "sqlite", "nextjs", "nestjs", "react", "svelte", "astro", "laravel",
+    "prisma", "docker", "pytest", "whisper", "xgboost", "opencv", "webgl",
+    "webxr", "webrtc", "graphql", "timescaledb", "supabase", "tailwind",
+    "express", "flutter", "kotlin", "swift", "swiftui", "android", "gradle",
+    "maven", "actix", "redis", "kafka", "scapy", "canvas", "django", "mysql",
+    "pandas", "numpy", "scipy", "matplotlib", "plotly", "alembic", "sqlalchemy",
+}
+
+STEM_SUFFIXES = (
+    "aciones", "iciones", "amiento", "imiento", "adoras", "adores", "mente",
+    "acion", "ición", "ación", "iendo", "ando", "adas", "ados", "idas", "idos",
+    "ivas", "ivos", "icas", "icos", "ciones", "ation", "ition", "ments", "ment",
+    "ings", "ing", "edly", "ers", "ies", "ied", "es", "ed", "ar", "er", "ir",
+    "as", "os", "s",
+)
+
+
+def stem_token(tok: str) -> str:
+    """Normalización morfológica ligera ES/EN que protege términos y siglas técnicas."""
+    if len(tok) <= 4 or tok in PROTECTED_TECH_TOKENS or any(c in tok for c in "+#0123456789.-"):
+        return tok
+    for suf in STEM_SUFFIXES:
+        if tok.endswith(suf) and len(tok) - len(suf) >= 4:
+            return tok[: -len(suf)]
+    return tok
+
+
+_BASE_TECH_PURPOSE_TERMS = {
     "sistema", "plataforma", "aplicacion", "aplicación", "api", "rest", "backend",
     "frontend", "pipeline", "modelo", "red", "neuronal", "tiempo", "real", "realtime",
     "real-time", "automatiza", "detecta", "clasifica", "gestiona", "gestión", "monitoreo",
@@ -22,6 +51,8 @@ TECH_PURPOSE_TERMS = {
     "management", "interactive", "automated", "analytics", "semantic", "machine", "learning",
     "computer", "vision", "full-stack", "fullstack", "production", "cloud", "game",
 }
+TECH_PURPOSE_TERMS = _BASE_TECH_PURPOSE_TERMS
+STEMMED_TECH_PURPOSE_TERMS = _BASE_TECH_PURPOSE_TERMS | {stem_token(t) for t in _BASE_TECH_PURPOSE_TERMS}
 
 BOILERPLATE_PATTERNS = (
     "laravel is a web application framework",
@@ -35,6 +66,16 @@ BOILERPLATE_PATTERNS = (
     "bootstrapped with create react app",
     "get started by editing",
     "this template provides a minimal setup",
+    "starter template",
+    "starter kit",
+    "spring initializr",
+    "create-next-app",
+    "create-svelte",
+    "angular cli",
+    "android studio wizard",
+    "sesiones de laboratorio",
+    "aula virtual",
+    "homework exercises",
     "cpu intel",
     "(recomendado)",
     "mit license",
@@ -200,8 +241,16 @@ def clean_readme_to_sentences(raw_markdown: str | None) -> list[str]:
     return unique_sentences[:45]
 
 
-def tokenize_text(text: str) -> list[str]:
+def tokenize_surface_text(text: str) -> list[str]:
+    """Extrae tokens en minúsculas conservando su forma superficial legible."""
     return [tok.lower().strip(".-") for tok in WORD_RE.findall(text) if tok.strip(".-")]
+
+
+def tokenize_text(text: str, stem: bool = False) -> list[str]:
+    surface = tokenize_surface_text(text)
+    if not stem:
+        return surface
+    return [stem_token(tok) for tok in surface]
 
 
 class ReadmeVocabulary:
@@ -216,15 +265,22 @@ class ReadmeVocabulary:
         return len(self.token_to_idx)
 
     @classmethod
-    def build_from_texts(cls, texts: list[str], max_vocab: int = 2500, max_seq_len: int = 36) -> "ReadmeVocabulary":
+    def build_from_texts(
+        cls,
+        texts: list[str],
+        max_vocab: int = 2500,
+        max_seq_len: int = 36,
+        stem: bool = False,
+    ) -> "ReadmeVocabulary":
         counter: Counter[str] = Counter()
         for t in texts:
-            counter.update(tokenize_text(t))
+            counter.update(tokenize_text(t, stem=stem))
 
         # Incluir siempre los términos técnicos clave aunque aparezcan pocas veces
         token_to_idx: dict[str, int] = {PAD_TOKEN: 0, UNK_TOKEN: 1}
-        for term in sorted(TECH_PURPOSE_TERMS):
-            for sub in tokenize_text(term):
+        terms_source = STEMMED_TECH_PURPOSE_TERMS if stem else TECH_PURPOSE_TERMS
+        for term in sorted(terms_source):
+            for sub in tokenize_text(term, stem=stem):
                 if sub not in token_to_idx:
                     token_to_idx[sub] = len(token_to_idx)
 
@@ -234,8 +290,8 @@ class ReadmeVocabulary:
 
         return cls(token_to_idx=token_to_idx, max_seq_len=max_seq_len)
 
-    def encode(self, sentence: str) -> list[int]:
-        tokens = tokenize_text(sentence)[: self.max_seq_len]
+    def encode(self, sentence: str, stem: bool = False) -> list[int]:
+        tokens = tokenize_text(sentence, stem=stem)[: self.max_seq_len]
         unk_id = self.token_to_idx[UNK_TOKEN]
         pad_id = self.token_to_idx[PAD_TOKEN]
         ids = [self.token_to_idx.get(tok, unk_id) for tok in tokens]

@@ -1,0 +1,745 @@
+{
+  "dataset_size": 140,
+  "repo_id_provenance_audit": {
+    "total_groups": 89,
+    "total_records": 140,
+    "tiers": {
+      "comprobada_mismo_readme_o_plantilla_oficial": {
+        "groups": 16,
+        "records": 37,
+        "repo_ids": [
+          "repo_android_wizard_tpl",
+          "repo_angular_tpl",
+          "repo_astro_tpl",
+          "repo_cra_tpl",
+          "repo_dancelabo",
+          "repo_expo_tpl",
+          "repo_fonts_tpl",
+          "repo_laravel_tpl",
+          "repo_nestjs_tpl",
+          "repo_nextjs_tpl",
+          "repo_portafolio_nlp",
+          "repo_postgis_vial",
+          "repo_springboot_tpl",
+          "repo_svelte_tpl",
+          "repo_toros_analytics",
+          "repo_vite_tpl"
+        ]
+      },
+      "unitaria_sin_riesgo_de_fusion": {
+        "groups": 47,
+        "records": 48,
+        "repo_ids": [
+          "repo_a11y_extension",
+          "repo_algo_benchmark_py",
+          "repo_algo_trading_bt",
+          "repo_algoritmos_c_t3",
+          "repo_anime_laravel",
+          "repo_api_sync_cache",
+          "repo_asm_lab_uabc",
+          "repo_aspnet_supabase",
+          "repo_autores_lab_java",
+          "repo_bioinfo_viz",
+          "repo_c_bytecode_vm",
+          "repo_cfdi_ocr",
+          "repo_cloud_backup_mon",
+          "repo_cpp_loops_tutorial",
+          "repo_cpp_physics",
+          "repo_css_html_week3",
+          "repo_esp32_iot",
+          "repo_exoplanet_ml",
+          "repo_fastapi_notif",
+          "repo_flutter_medical",
+          "repo_git_html_homework",
+          "repo_go_sec_cli",
+          "repo_holo_vr_flask",
+          "repo_inventario_csharp",
+          "repo_kotlin_transit",
+          "repo_laravel_tailwind",
+          "repo_notes_web",
+          "repo_osm_routing",
+          "repo_poo_java_2026",
+          "repo_powershell_git_guide",
+          "repo_py_loops_tutorial",
+          "repo_pygame_multiplayer",
+          "repo_python_2d_combat",
+          "repo_rag_pgvector",
+          "repo_redes_practica4",
+          "repo_redis_orchestrator",
+          "repo_rust_compiler",
+          "repo_ssh_test_html",
+          "repo_swift_recycling",
+          "repo_tex_slides_u1",
+          "repo_timescaledb_iot",
+          "repo_torneos_univ",
+          "repo_web_modulos_js",
+          "repo_webgl_fluids",
+          "repo_webhook_skeleton",
+          "repo_whisper_workstation",
+          "repo_win_install_guide"
+        ]
+      },
+      "emparejada_por_compatibilidad_de_stack": {
+        "groups": 26,
+        "records": 55,
+        "repo_ids": [
+          "repo_academic_mgmt",
+          "repo_crdt_collab",
+          "repo_ecommerce_web",
+          "repo_energy_lstm",
+          "repo_express_live",
+          "repo_faiss_search",
+          "repo_flask_ml_eval",
+          "repo_golf_scoring",
+          "repo_gp_viz",
+          "repo_grpc_kafka_pay",
+          "repo_ids_scapy",
+          "repo_jwt_rbac_api",
+          "repo_maui_ef_sync",
+          "repo_maui_escolar",
+          "repo_mlops_mlflow",
+          "repo_mlops_onnx",
+          "repo_mol_viz_3d",
+          "repo_nestjs_geo",
+          "repo_nlp_pytorch",
+          "repo_nlp_reviews_api",
+          "repo_quant_montecarlo",
+          "repo_sqlalchemy_sync",
+          "repo_telemed_webrtc",
+          "repo_threejs_evo",
+          "repo_whisper_bot",
+          "repo_yolov8_visitor"
+        ]
+      }
+    }
+  },
+  "stratified_group_5fold_cv": {
+    "k_folds": 5,
+    "unique_repo_groups": 89,
+    "mixed_label_groups": 30,
+    "pure_positive_groups": 33,
+    "pure_negative_groups": 26,
+    "group_overlap_across_folds": 0,
+    "total_evaluated_oos": 140,
+    "folds": [
+      {
+        "best_epoch": 9,
+        "val_loss": 0.2159,
+        "val_salience_acc": 1.0,
+        "val_salience_precision": 1.0,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 1.0,
+        "val_project_acc": 0.8214,
+        "fold": 1,
+        "val_size": 28,
+        "pos_count": 14,
+        "neg_count": 14,
+        "unique_groups": 13,
+        "group_overlap_with_train": 0
+      },
+      {
+        "best_epoch": 6,
+        "val_loss": 0.5618,
+        "val_salience_acc": 0.8966,
+        "val_salience_precision": 0.8235,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 0.9032,
+        "val_project_acc": 0.8621,
+        "fold": 2,
+        "val_size": 29,
+        "pos_count": 14,
+        "neg_count": 15,
+        "unique_groups": 20,
+        "group_overlap_with_train": 0
+      },
+      {
+        "best_epoch": 4,
+        "val_loss": 0.5967,
+        "val_salience_acc": 0.8214,
+        "val_salience_precision": 0.8,
+        "val_salience_recall": 0.8571,
+        "val_salience_f1": 0.8276,
+        "val_project_acc": 0.8214,
+        "fold": 3,
+        "val_size": 28,
+        "pos_count": 14,
+        "neg_count": 14,
+        "unique_groups": 20,
+        "group_overlap_with_train": 0
+      },
+      {
+        "best_epoch": 13,
+        "val_loss": 0.4999,
+        "val_salience_acc": 0.8519,
+        "val_salience_precision": 0.8125,
+        "val_salience_recall": 0.9286,
+        "val_salience_f1": 0.8667,
+        "val_project_acc": 0.8148,
+        "fold": 4,
+        "val_size": 27,
+        "pos_count": 14,
+        "neg_count": 13,
+        "unique_groups": 18,
+        "group_overlap_with_train": 0
+      },
+      {
+        "best_epoch": 10,
+        "val_loss": 0.513,
+        "val_salience_acc": 0.8571,
+        "val_salience_precision": 0.8125,
+        "val_salience_recall": 0.9286,
+        "val_salience_f1": 0.8667,
+        "val_project_acc": 0.8214,
+        "fold": 5,
+        "val_size": 28,
+        "pos_count": 14,
+        "neg_count": 14,
+        "unique_groups": 18,
+        "group_overlap_with_train": 0
+      }
+    ],
+    "aggregate": {
+      "val_loss": {
+        "mean": 0.4775,
+        "std": 0.1513
+      },
+      "val_salience_acc": {
+        "mean": 0.8854,
+        "std": 0.0694
+      },
+      "val_salience_precision": {
+        "mean": 0.8497,
+        "std": 0.0844
+      },
+      "val_salience_recall": {
+        "mean": 0.9429,
+        "std": 0.0598
+      },
+      "val_salience_f1": {
+        "mean": 0.8928,
+        "std": 0.0656
+      },
+      "val_project_acc": {
+        "mean": 0.8282,
+        "std": 0.0192
+      }
+    }
+  },
+  "stratified_5fold_cv": {
+    "k_folds": 5,
+    "total_evaluated_oos": 140,
+    "folds": [
+      {
+        "best_epoch": 5,
+        "val_loss": 0.4352,
+        "val_salience_acc": 0.9643,
+        "val_salience_precision": 0.9333,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 0.9655,
+        "val_project_acc": 0.6429,
+        "fold": 1,
+        "val_size": 28
+      },
+      {
+        "best_epoch": 15,
+        "val_loss": 0.1226,
+        "val_salience_acc": 0.9643,
+        "val_salience_precision": 0.9333,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 0.9655,
+        "val_project_acc": 0.9643,
+        "fold": 2,
+        "val_size": 28
+      },
+      {
+        "best_epoch": 14,
+        "val_loss": 0.2132,
+        "val_salience_acc": 0.9643,
+        "val_salience_precision": 1.0,
+        "val_salience_recall": 0.9286,
+        "val_salience_f1": 0.963,
+        "val_project_acc": 0.9286,
+        "fold": 3,
+        "val_size": 28
+      },
+      {
+        "best_epoch": 4,
+        "val_loss": 0.6378,
+        "val_salience_acc": 0.8571,
+        "val_salience_precision": 0.7778,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 0.875,
+        "val_project_acc": 0.7857,
+        "fold": 4,
+        "val_size": 28
+      },
+      {
+        "best_epoch": 7,
+        "val_loss": 0.699,
+        "val_salience_acc": 0.8214,
+        "val_salience_precision": 0.7368,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 0.8485,
+        "val_project_acc": 0.7857,
+        "fold": 5,
+        "val_size": 28
+      }
+    ],
+    "aggregate": {
+      "val_loss": {
+        "mean": 0.4216,
+        "std": 0.2533
+      },
+      "val_salience_acc": {
+        "mean": 0.9143,
+        "std": 0.0696
+      },
+      "val_salience_precision": {
+        "mean": 0.8762,
+        "std": 0.1129
+      },
+      "val_salience_recall": {
+        "mean": 0.9857,
+        "std": 0.0319
+      },
+      "val_salience_f1": {
+        "mean": 0.9235,
+        "std": 0.0572
+      },
+      "val_project_acc": {
+        "mean": 0.8214,
+        "std": 0.1288
+      }
+    }
+  },
+  "multi_seed_attention_vs_mean_pool": {
+    "seeds_evaluated": [
+      42,
+      7,
+      123,
+      256,
+      999
+    ],
+    "per_seed": [
+      {
+        "seed": 42,
+        "full_f1": 0.9333,
+        "full_loss": 0.3429,
+        "mean_pool_f1": 0.9655,
+        "mean_pool_loss": 0.1904,
+        "delta_f1_full_minus_mean": -0.0322
+      },
+      {
+        "seed": 7,
+        "full_f1": 0.9333,
+        "full_loss": 0.4061,
+        "mean_pool_f1": 0.9333,
+        "mean_pool_loss": 0.4098,
+        "delta_f1_full_minus_mean": 0.0
+      },
+      {
+        "seed": 123,
+        "full_f1": 0.9333,
+        "full_loss": 0.3969,
+        "mean_pool_f1": 0.9333,
+        "mean_pool_loss": 0.4133,
+        "delta_f1_full_minus_mean": 0.0
+      },
+      {
+        "seed": 256,
+        "full_f1": 0.8235,
+        "full_loss": 0.728,
+        "mean_pool_f1": 0.8235,
+        "mean_pool_loss": 0.7421,
+        "delta_f1_full_minus_mean": 0.0
+      },
+      {
+        "seed": 999,
+        "full_f1": 0.9032,
+        "full_loss": 0.462,
+        "mean_pool_f1": 0.875,
+        "mean_pool_loss": 0.546,
+        "delta_f1_full_minus_mean": 0.0282
+      }
+    ],
+    "full_f1_stats": {
+      "mean": 0.9053,
+      "std": 0.0476
+    },
+    "full_loss_stats": {
+      "mean": 0.4672,
+      "std": 0.1518
+    },
+    "mean_pool_f1_stats": {
+      "mean": 0.9061,
+      "std": 0.0566
+    },
+    "mean_pool_loss_stats": {
+      "mean": 0.4603,
+      "std": 0.2027
+    },
+    "delta_f1_stats": {
+      "mean": -0.0008,
+      "std": 0.0214
+    }
+  },
+  "morphological_stemming_ablation": {
+    "vocab_size_without_stemming": 1284,
+    "vocab_size_with_stemming": 1200,
+    "five_fold_oov_before": 0.432,
+    "five_fold_oov_after": 0.3905,
+    "five_fold_oov_reduction": 0.0414,
+    "holdout_oov_before": 0.3017,
+    "holdout_oov_after": 0.2553,
+    "holdout_oov_reduction": 0.0464
+  },
+  "ablation_study": {
+    "split": {
+      "train_size": 112,
+      "val_size": 28,
+      "seed": 42
+    },
+    "variants": {
+      "full": {
+        "best_epoch": 16,
+        "val_loss": 0.3429,
+        "val_salience_acc": 0.9286,
+        "val_salience_precision": 0.875,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 0.9333,
+        "val_project_acc": 0.8214,
+        "delta_f1_vs_full": 0.0,
+        "delta_loss_vs_full": 0.0
+      },
+      "no_struct": {
+        "best_epoch": 9,
+        "val_loss": 0.5826,
+        "val_salience_acc": 0.8571,
+        "val_salience_precision": 0.8125,
+        "val_salience_recall": 0.9286,
+        "val_salience_f1": 0.8667,
+        "val_project_acc": 0.7143,
+        "delta_f1_vs_full": -0.0666,
+        "delta_loss_vs_full": 0.2397
+      },
+      "only_struct": {
+        "best_epoch": 28,
+        "val_loss": 0.3321,
+        "val_salience_acc": 0.8571,
+        "val_salience_precision": 0.8571,
+        "val_salience_recall": 0.8571,
+        "val_salience_f1": 0.8571,
+        "val_project_acc": 0.9286,
+        "delta_f1_vs_full": -0.0762,
+        "delta_loss_vs_full": -0.0108
+      },
+      "mean_pool": {
+        "best_epoch": 16,
+        "val_loss": 0.1904,
+        "val_salience_acc": 0.9643,
+        "val_salience_precision": 0.9333,
+        "val_salience_recall": 1.0,
+        "val_salience_f1": 0.9655,
+        "val_project_acc": 0.8929,
+        "delta_f1_vs_full": 0.0322,
+        "delta_loss_vs_full": -0.1525
+      }
+    }
+  },
+  "error_analysis": {
+    "evaluation_source": "stratified_group_5fold_cv",
+    "total_oos_errors": 16,
+    "false_positives": 12,
+    "false_negatives": 4,
+    "diagnosis_breakdown": {
+      "ruido_administrativo_con_vocabulario_tecnico": 4,
+      "oracion_introductoria_escolar_sin_patron_boilerplate": 8,
+      "alta_tasa_oov_sin_keywords": 3,
+      "oracion_secundaria_con_bajo_traslape_de_stack": 1
+    },
+    "misclassified_samples": [
+      {
+        "fold": 2,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.9108,
+        "oov_ratio": 0.3529,
+        "diagnostico": "ruido_administrativo_con_vocabulario_tecnico",
+        "sentence": "Copy .env.example to .env and configure your local API keys and database URLs before launching the app."
+      },
+      {
+        "fold": 2,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.9256,
+        "oov_ratio": 0.5,
+        "diagnostico": "ruido_administrativo_con_vocabulario_tecnico",
+        "sentence": "To learn more about Next.js take a look at the official documentation and interactive tutorials online."
+      },
+      {
+        "fold": 2,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.9222,
+        "oov_ratio": 0.4375,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Este directorio contiene exclusivamente las diapositivas en PDF y notas de clase de la unidad uno."
+      },
+      {
+        "fold": 3,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.8551,
+        "oov_ratio": 0.1765,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Carpeta de tareas semanales y pruebas rápidas de sintaxis para practicar comandos básicos de Git en clase."
+      },
+      {
+        "fold": 3,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.5842,
+        "oov_ratio": 0.5556,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Repositorio de prueba creado únicamente para validar la conexión SSH y practicar mi primer commit desde la consola."
+      },
+      {
+        "fold": 3,
+        "tipo": "falso_negativo",
+        "true_salient": 1,
+        "pred_salient": 0,
+        "prob_salient": 0.4476,
+        "oov_ratio": 0.3529,
+        "diagnostico": "alta_tasa_oov_sin_keywords",
+        "sentence": "Native Android application developed in Kotlin and Jetpack Compose for real-time public transit tracking and route optimization."
+      },
+      {
+        "fold": 3,
+        "tipo": "falso_negativo",
+        "true_salient": 1,
+        "pred_salient": 0,
+        "prob_salient": 0.4347,
+        "oov_ratio": 0.7333,
+        "diagnostico": "alta_tasa_oov_sin_keywords",
+        "sentence": "Geospatial routing service computing optimal emergency dispatch paths over OpenStreetMap road graphs with A-star heuristics."
+      },
+      {
+        "fold": 3,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.6453,
+        "oov_ratio": 0.4375,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Práctica 4 del laboratorio de redes de computadoras grupo 301 correspondiente al tercer parcial del semestre."
+      },
+      {
+        "fold": 4,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.9382,
+        "oov_ratio": 0.4167,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Nest framework TypeScript starter repository progressive Node.js template for building server-side applications."
+      },
+      {
+        "fold": 4,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.8219,
+        "oov_ratio": 0.5625,
+        "diagnostico": "ruido_administrativo_con_vocabulario_tecnico",
+        "sentence": "See the troubleshooting section below if port three thousand is already occupied by another background process."
+      },
+      {
+        "fold": 4,
+        "tipo": "falso_negativo",
+        "true_salient": 1,
+        "pred_salient": 0,
+        "prob_salient": 0.4085,
+        "oov_ratio": 0.4375,
+        "diagnostico": "alta_tasa_oov_sin_keywords",
+        "sentence": "Static security scanner inspecting dependencies and Dockerfile configurations for known CVEs before CI/CD container deployment."
+      },
+      {
+        "fold": 4,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.6746,
+        "oov_ratio": 0.4118,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Tercera tarea de algoritmos donde comparamos el tiempo de ejecución en papel de ordenamiento burbuja e inserción."
+      },
+      {
+        "fold": 5,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.5215,
+        "oov_ratio": 0.4118,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Ejercicios introductorios de estructuras condicionales y ciclos seguidos paso a paso desde un tutorial básico de programación."
+      },
+      {
+        "fold": 5,
+        "tipo": "falso_negativo",
+        "true_salient": 1,
+        "pred_salient": 0,
+        "prob_salient": 0.4375,
+        "oov_ratio": 0.2941,
+        "diagnostico": "oracion_secundaria_con_bajo_traslape_de_stack",
+        "sentence": "Automated CI/CD synchronization workflow powered by GitHub Actions that updates relational metrics and commits nightly snapshots."
+      },
+      {
+        "fold": 5,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.5698,
+        "oov_ratio": 0.6667,
+        "diagnostico": "ruido_administrativo_con_vocabulario_tecnico",
+        "sentence": "BlockchainFont-Regular.woff2 and BlockchainFont-Bold.woff2 bold weight font files included for system sans-serif headings."
+      },
+      {
+        "fold": 5,
+        "tipo": "falso_positivo",
+        "true_salient": 0,
+        "pred_salient": 1,
+        "prob_salient": 0.9742,
+        "oov_ratio": 0.5,
+        "diagnostico": "oracion_introductoria_escolar_sin_patron_boilerplate",
+        "sentence": "Sample project skeleton initialized solely for testing repository webhook triggers and branch protection rules."
+      }
+    ]
+  },
+  "independent_benchmark": {
+    "holdout_size": 24,
+    "blind_status": "external_sanity_benchmark_post_inspection",
+    "salience_metrics": {
+      "accuracy": 0.9583,
+      "precision": 0.9231,
+      "recall": 1.0,
+      "f1": 0.96,
+      "tp": 12,
+      "fp": 1,
+      "fn": 0,
+      "tn": 11
+    },
+    "production_checkpoint_metrics": {
+      "vocab_size": 1284,
+      "salience_metrics": {
+        "accuracy": 0.9583,
+        "precision": 0.9231,
+        "recall": 1.0,
+        "f1": 0.96,
+        "tp": 12,
+        "fp": 1,
+        "fn": 0,
+        "tn": 11
+      },
+      "project_accuracy": 0.9583,
+      "errors": [
+        {
+          "sentence": "Práctica de laboratorio número seis sobre listas enlazadas simples y pilas dinámicas entregada en plataforma escolar.",
+          "true_salient": 0,
+          "prob_salient": 0.9614
+        }
+      ]
+    },
+    "validation_checkpoint_metrics": {
+      "vocab_size": 1098,
+      "salience_metrics": {
+        "accuracy": 0.9583,
+        "precision": 0.9231,
+        "recall": 1.0,
+        "f1": 0.96,
+        "tp": 12,
+        "fp": 1,
+        "fn": 0,
+        "tn": 11
+      },
+      "project_accuracy": 0.9167,
+      "errors": [
+        {
+          "sentence": "Práctica de laboratorio número seis sobre listas enlazadas simples y pilas dinámicas entregada en plataforma escolar.",
+          "true_salient": 0,
+          "prob_salient": 0.9805
+        }
+      ]
+    },
+    "project_accuracy": 0.9583,
+    "holdout_errors": [
+      {
+        "sentence": "Práctica de laboratorio número seis sobre listas enlazadas simples y pilas dinámicas entregada en plataforma escolar.",
+        "true_salient": 0,
+        "prob_salient": 0.9614
+      }
+    ],
+    "mmr_redundancy_eval": {
+      "avg_max_jaccard_without_mmr": 0.6988,
+      "avg_max_jaccard_with_mmr": 0.0067,
+      "redundancy_reduction": 0.6922,
+      "all_cases_preserved_second_sentence": false,
+      "cases": [
+        {
+          "name": "rag-assistant",
+          "greedy_jaccard": 0.8333,
+          "mmr_jaccard": 0.0,
+          "mmr_selected_count": 2,
+          "preserved_complementary_sentence": true
+        },
+        {
+          "name": "iot-telemetry",
+          "greedy_jaccard": 0.5882,
+          "mmr_jaccard": 0.04,
+          "mmr_selected_count": 2,
+          "preserved_complementary_sentence": true
+        },
+        {
+          "name": "school-maui",
+          "greedy_jaccard": 0.5714,
+          "mmr_jaccard": 0.0,
+          "mmr_selected_count": 2,
+          "preserved_complementary_sentence": true
+        },
+        {
+          "name": "ecommerce-api",
+          "greedy_jaccard": 0.8,
+          "mmr_jaccard": 0.0,
+          "mmr_selected_count": 1,
+          "preserved_complementary_sentence": false
+        },
+        {
+          "name": "cyber-ids",
+          "greedy_jaccard": 0.6,
+          "mmr_jaccard": 0.0,
+          "mmr_selected_count": 1,
+          "preserved_complementary_sentence": false
+        },
+        {
+          "name": "telemed-webrtc",
+          "greedy_jaccard": 0.8,
+          "mmr_jaccard": 0.0,
+          "mmr_selected_count": 2,
+          "preserved_complementary_sentence": true
+        }
+      ]
+    }
+  },
+  "latent_space_check": {
+    "pairs_evaluated": 276,
+    "vector_dim": 64,
+    "min_cosine": -0.3539,
+    "mean_cosine": 0.4318,
+    "max_cosine": 0.9032,
+    "std_cosine": 0.2514
+  }
+}
