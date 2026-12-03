@@ -1264,6 +1264,132 @@ def test_weekly_repo_breakdown_and_pytorch_f1_metrics():
     assert best["val_salience_f1"] >= 0.85
 
 
+def test_xai_attention_weights_and_mmr_diversity_avoid_redundancy():
+    """
+    CP-17: Verifica las mejoras de IA Explicable (XAI) y Diversidad Semántica (MMR):
+    1) forward_with_context expone el vector semántico contextual de 64 dimensiones junto con los pesos de atención.
+    2) analyze_readme retorna palabras_atencion con pesos válidos y metricas_xai completas.
+    3) Ante oraciones casi idénticas (redundantes), MMR descarta el duplicado y prioriza información arquitectónica distinta.
+    """
+    net = PortfolioReadmeNet(vocab_size=120, embed_dim=32, lstm_hidden=32)
+    tokens = torch.tensor([[2, 5, 9, 11, 0], [3, 4, 0, 0, 0]], dtype=torch.long)
+    feats = torch.rand((2, 6), dtype=torch.float32)
+
+    sal_logits, proj_logits, attn, ctx_vecs = net.forward_with_context(tokens, feats)
+    assert sal_logits.shape == (2,)
+    assert proj_logits.shape == (2,)
+    assert attn.shape == (2, 5)
+    assert ctx_vecs.shape == (2, 64)
+
+    analyzer = PyTorchReadmeAnalyzer()
+    redundant_readme = """
+    # Plataforma RAG
+    Plataforma web en FastAPI y PostgreSQL con pgvector para búsqueda semántica sobre documentación técnica empresarial.
+
+    Plataforma web en FastAPI y PostgreSQL con pgvector diseñada para búsqueda semántica de documentación técnica empresarial.
+
+    Integra un panel interactivo en JavaScript con gráficas dinámicas en tiempo real y autenticación mediante tokens JWT.
+    """
+    pred = analyzer.analyze_readme(
+        redundant_readme,
+        {"nombre": "rag-docs", "lenguajes": ["Python", "JavaScript"], "topics": ["fastapi", "pgvector"]},
+        max_chars=330,
+    )
+
+    assert pred.origen == "pytorch-bilstm"
+    assert pred.descripcion is not None
+    # No debe repetir la oración casi duplicada en el resumen ni en los puntos clave
+    assert "diseñada para búsqueda semántica de documentación" not in pred.descripcion
+    assert all("diseñada para búsqueda semántica de documentación" not in bullet for bullet in pred.puntos_clave)
+    # La oración distinta de frontend/JWT debe preservarse por diversidad MMR (ya sea en resumen o en puntos clave)
+    combined_text = pred.descripcion + " " + " ".join(pred.puntos_clave)
+    assert "JWT" in combined_text or "panel interactivo" in combined_text
+
+    assert len(pred.palabras_atencion) > 0
+    for item in pred.palabras_atencion:
+        assert isinstance(item["token"], str) and len(item["token"]) >= 2
+        assert item["peso"] > 0.0
+        assert 0.0 < item["importancia"] <= 1.0
+
+    assert pred.metricas_xai["oraciones_evaluadas"] == 3
+    assert pred.metricas_xai["latencia_ms"] >= 0.0
+    assert 0.0 <= pred.metricas_xai["diversidad_mmr"] <= 1.0
+
+
+def test_experimental_ablation_audit_and_independent_holdout_benchmark():
+    """
+    CP-18: Verifica el reporte de auditoría experimental reproducible (ablation_audit_report.json):
+    1) Validación cruzada agrupada por repositorio (StratifiedGroupKFold) y estratificada (K=5, N=140).
+    2) Comparación multi-semilla SelfAttentionPooling vs Mean Pooling (5 semillas).
+    3) Reducción de tasa de tokens desconocidos <UNK> (OOV) con normalización morfológica ES/EN.
+    4) Estudio de ablación, benchmark independiente hold-out (N=24) y reducción MMR sobre 6 READMEs.
+    """
+    import json
+    from backend.ml.audit_ablation import AUDIT_REPORT_PATH, INDEPENDENT_TEST_SET
+    from backend.ml.train import DATASET_PATH
+
+    assert AUDIT_REPORT_PATH.exists(), "Debe existir backend/ml/artifacts/ablation_audit_report.json"
+    report = json.loads(AUDIT_REPORT_PATH.read_text(encoding="utf-8"))
+
+    for key in (
+        "stratified_group_5fold_cv",
+        "stratified_5fold_cv",
+        "multi_seed_attention_vs_mean_pool",
+        "morphological_stemming_ablation",
+        "ablation_study",
+        "error_analysis",
+        "independent_benchmark",
+        "latent_space_check",
+    ):
+        assert key in report
+
+    gcv = report["stratified_group_5fold_cv"]
+    assert gcv["k_folds"] == 5
+    assert gcv["unique_repo_groups"] >= 70
+    assert gcv["total_evaluated_oos"] == 140
+    assert gcv["aggregate"]["val_salience_f1"]["mean"] >= 0.88
+
+    cv = report["stratified_5fold_cv"]
+    assert cv["k_folds"] == 5
+    assert cv["total_evaluated_oos"] == 140
+    assert cv["aggregate"]["val_salience_f1"]["mean"] >= 0.85
+
+    ms = report["multi_seed_attention_vs_mean_pool"]
+    assert ms["seeds_evaluated"] == [42, 7, 123, 256, 999]
+    assert len(ms["per_seed"]) == 5
+
+    oov = report["morphological_stemming_ablation"]
+    assert oov["five_fold_oov_after"] < oov["five_fold_oov_before"]
+    assert oov["holdout_oov_after"] < oov["holdout_oov_before"]
+
+    variants = report["ablation_study"]["variants"]
+    assert variants["full"]["val_salience_f1"] > variants["no_struct"]["val_salience_f1"]
+    assert variants["full"]["val_loss"] < variants["no_struct"]["val_loss"]
+    assert variants["full"]["val_salience_f1"] >= 0.90
+    assert variants["only_struct"]["val_salience_f1"] >= 0.85
+
+    train_sentences = {
+        rec["sentence"].strip().lower()
+        for rec in json.loads(DATASET_PATH.read_text(encoding="utf-8"))
+    }
+    for ext in INDEPENDENT_TEST_SET:
+        assert ext["sentence"].strip().lower() not in train_sentences
+
+    bench = report["independent_benchmark"]
+    assert bench["holdout_size"] == 24
+    assert bench["salience_metrics"]["f1"] >= 0.85
+    mmr_eval = bench["mmr_redundancy_eval"]
+    assert len(mmr_eval["cases"]) == 6
+    assert mmr_eval["avg_max_jaccard_with_mmr"] < mmr_eval["avg_max_jaccard_without_mmr"]
+    assert mmr_eval["redundancy_reduction"] > 0.30
+
+    latent = report["latent_space_check"]
+    assert latent["vector_dim"] == 64
+    assert latent["min_cosine"] < latent["mean_cosine"] < latent["max_cosine"]
+
+
+
+
 
 
 
